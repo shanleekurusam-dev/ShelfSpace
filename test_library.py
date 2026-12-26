@@ -62,3 +62,4 @@ def test_loan_not_found(setup_library):
 
     with pytest.raises(LoanNotFoundError):
         service.return_copy(999)
+ 

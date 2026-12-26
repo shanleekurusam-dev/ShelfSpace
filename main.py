@@ -103,13 +103,19 @@ def loan_response(loan):
 
 # GET all books
 @app.get("/books")
-def get_books():
+def get_books(page: int = 1, page_size: int = 10):
+    if page < 1 or page_size < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Page and page_size must be greater than 0"
+        )
 
-    return [
-        book_response(book)
-        for book in book_repository.list()
-    ]
+    books = book_repository.list()
 
+    start = (page - 1) * page_size
+    end = start + page_size
+
+    return books[start:end]
 
 # GET ranked book search
 @app.get("/books/search")
