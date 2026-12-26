@@ -41,3 +41,76 @@ python -m pytest -v
 ## Test Results
 
 All 5 unit tests passed successfully.
+# ShelfSpace – Library Lending Service
+
+## Project Description
+ShelfSpace is a Python-based Library Lending Service built using FastAPI. It supports book searching, checkout, returns, and loan tracking.
+
+## Technologies Used
+- Python
+- FastAPI
+- Uvicorn
+- Pytest
+- Pydantic
+
+## Installation
+
+```bash
+pip install fastapi uvicorn httpx pytest
+```
+
+## Run the Application
+
+```bash
+python -m uvicorn main:app --reload
+```
+
+Open the API documentation:
+
+http://127.0.0.1:8000/docs
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /books | Get all books |
+| GET | /books/search?q=python | Search books by relevance |
+| POST | /checkout | Borrow a book |
+| POST | /return/{loan_id} | Return a book |
+| GET | /loans/{loan_id} | Get loan details |
+
+## Example Checkout Request
+
+```json
+{
+  "isbn": "ISBN001",
+  "borrower_name": "Shanonlee"
+}
+```
+
+## Example Search Request
+
+```text
+GET /books/search?q=python
+```
+
+## Error Handling
+- HTTP 409: No copies available.
+- HTTP 404: Loan not found.
+- HTTP 400: Empty search query.
+
+## Testing
+
+Run all tests using:
+
+```bash
+python -m pytest -v
+```
+
+## Features
+- In-memory book and loan repositories.
+- Book checkout and return.
+- Automatic due date calculation.
+- Search relevance ranking.
+- Custom exception handling.
+- Automated API tests.

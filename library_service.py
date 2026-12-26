@@ -35,6 +35,7 @@ class LibraryService:
         )
         self.loan_repository.add(loan)
         return loan
+
     def return_copy(self, loan_id):
         loan = self.loan_repository.get(loan_id)
         if loan is None:
@@ -44,3 +45,44 @@ class LibraryService:
         loan.returned = True
         loan.copy.is_available = True
         return loan
+    def search_books(self, query):
+
+        if not query or not query.strip():
+            return []
+
+        query = query.strip().lower()
+
+        scored_books = []
+
+        for book in self.book_repository.list():
+
+            score = 0
+
+            title = book.title.lower()
+            author = book.author.lower()
+
+            # Exact title match
+            if title == query:
+                score += 10
+
+            # Title contains query
+            if query in title:
+                score += 5
+
+            # Author contains query
+            if query in author:
+                score += 3
+
+            if score > 0:
+                scored_books.append((score, book))
+
+        # Sort by relevance score
+        scored_books = sorted(
+            scored_books,
+            key=lambda item: item[0],
+            reverse=True
+            )
+        # Return top 10 results
+        return [
+            book for score, book in scored_books[:10]
+        ]
