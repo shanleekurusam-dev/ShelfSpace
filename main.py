@@ -1,8 +1,11 @@
+import os
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from models import Book, Copy
-from store import BookRepository, LoanRepository
+from database import initialize_database
+from sqlite_store import SqliteBookRepository, SqliteLoanRepository
 
 from library_service import (
     LibraryService,
@@ -14,12 +17,18 @@ from library_service import (
 app = FastAPI(
     title="ShelfSpace Library API",
     description="Library Lending Service REST API",
-    version="2.0"
+    version="3.0"
 )
 
-# Initialize repositories
-book_repository = BookRepository()
-loan_repository = LoanRepository()
+# Database configuration
+DB_NAME = os.getenv("SHELFSPACE_DB", "shelfspace.db")
+
+# Create database tables
+initialize_database(DB_NAME)
+
+# Initialize SQLite repositories
+book_repository = SqliteBookRepository(DB_NAME)
+loan_repository = SqliteLoanRepository(DB_NAME)
 
 library_service = LibraryService(
     book_repository,
@@ -27,15 +36,13 @@ library_service = LibraryService(
 )
 
 
-# Checkout request model
 class CheckoutRequest(BaseModel):
     isbn: str
     borrower_name: str
 
 
-# Add 20 sample books
+# Add 20 sample books without creating duplicate copies
 def seed_books():
-
     books = [
         ("Python Programming", "John Smith", "ISBN001"),
         ("Advanced Python", "David Miller", "ISBN002"),
@@ -60,7 +67,6 @@ def seed_books():
     ]
 
     for title, author, isbn in books:
-
         book = Book(
             title=title,
             author=author,
@@ -80,7 +86,6 @@ def seed_books():
 seed_books()
 
 
-# Convert book into JSON response
 def book_response(book):
     return {
         "title": book.title,
@@ -89,7 +94,6 @@ def book_response(book):
     }
 
 
-# Convert loan into JSON response
 def loan_response(loan):
     return {
         "loan_id": loan.loan_id,
@@ -101,7 +105,6 @@ def loan_response(loan):
     }
 
 
-# GET all books
 @app.get("/books")
 def get_books(page: int = 1, page_size: int = 10):
     if page < 1 or page_size < 1:
@@ -115,12 +118,14 @@ def get_books(page: int = 1, page_size: int = 10):
     start = (page - 1) * page_size
     end = start + page_size
 
-    return books[start:end]
+    return [
+        book_response(book)
+        for book in books[start:end]
+    ]
 
-# GET ranked book search
+
 @app.get("/books/search")
 def search_books(q: str):
-
     if not q.strip():
         raise HTTPException(
             status_code=400,
@@ -135,10 +140,8 @@ def search_books(q: str):
     ]
 
 
-# POST checkout
 @app.post("/checkout")
 def checkout_book(request: CheckoutRequest):
-
     try:
         loan = library_service.checkout(
             request.isbn,
@@ -154,10 +157,8 @@ def checkout_book(request: CheckoutRequest):
         )
 
 
-# POST return
 @app.post("/return/{loan_id}")
 def return_book(loan_id: int):
-
     try:
         loan = library_service.return_copy(loan_id)
 
@@ -179,10 +180,8 @@ def return_book(loan_id: int):
         )
 
 
-# GET loan details
 @app.get("/loans/{loan_id}")
 def get_loan(loan_id: int):
-
     loan = loan_repository.get(loan_id)
 
     if loan is None:
